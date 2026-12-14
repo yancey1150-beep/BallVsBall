@@ -28,6 +28,11 @@ public class ArenaManager : MonoBehaviour
     [SerializeField] private float roundDuration = 60f;
     [SerializeField] private float roundEndDelay = 1.6f;
     [SerializeField] private float fastForwardScale = 2f;
+    [SerializeField] private bool enemyUsesSpecial = true;
+    [SerializeField] private float enemyInitialSpecialDelayMin = 1.6f;
+    [SerializeField] private float enemyInitialSpecialDelayMax = 3.8f;
+    [SerializeField] private float enemySpecialDelayMin = 1.0f;
+    [SerializeField] private float enemySpecialDelayMax = 3.6f;
 
     public MatchState CurrentState => currentState;
     public BallBase[] AvailableBalls => availableBalls;
@@ -74,6 +79,7 @@ public class ArenaManager : MonoBehaviour
     private int currentRound = 1;
     private float remainingTime;
     private float roundEndTimer;
+    private float enemySpecialWaitTimer;
     private bool roundResolutionPending;
     private bool lastRoundWasDraw;
     private bool matchRewardGranted;
@@ -166,6 +172,16 @@ public class ArenaManager : MonoBehaviour
         StartRound();
     }
 
+    public bool TriggerPlayerSpecial()
+    {
+        if (currentState != MatchState.Battling || playerBall == null)
+        {
+            return false;
+        }
+
+        return playerBall.TryActivateSpecial();
+    }
+
     public void ReturnToHub()
     {
         Time.timeScale = 1f;
@@ -229,6 +245,10 @@ public class ArenaManager : MonoBehaviour
             if (remainingTime <= 0f)
             {
                 ResolveRoundByTimeout();
+            }
+            else
+            {
+                UpdateEnemySpecialAi();
             }
         }
         else if (currentState == MatchState.RoundEnd)
@@ -437,8 +457,35 @@ public class ArenaManager : MonoBehaviour
             enemyBall.Launch(enemyDir);
         }
 
+        enemySpecialWaitTimer = RollRandomDelay(enemyInitialSpecialDelayMin, enemyInitialSpecialDelayMax);
         SetStatus(string.Empty);
         SetState(MatchState.Battling);
+    }
+
+    private void UpdateEnemySpecialAi()
+    {
+        if (!enemyUsesSpecial || enemyBall == null || !enemyBall.CanActivateSpecial())
+        {
+            return;
+        }
+
+        enemySpecialWaitTimer -= Time.deltaTime;
+        if (enemySpecialWaitTimer > 0f)
+        {
+            return;
+        }
+
+        bool activated = enemyBall.TryActivateSpecial();
+        enemySpecialWaitTimer = activated
+            ? RollRandomDelay(enemySpecialDelayMin, enemySpecialDelayMax)
+            : RollRandomDelay(0.5f, 1.2f);
+    }
+
+    private static float RollRandomDelay(float minSeconds, float maxSeconds)
+    {
+        float low = Mathf.Max(0f, Mathf.Min(minSeconds, maxSeconds));
+        float high = Mathf.Max(low, maxSeconds);
+        return UnityEngine.Random.Range(low, high);
     }
 
     private void HandleBallDefeated(BallBase defeatedBall)

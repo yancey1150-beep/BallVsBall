@@ -189,7 +189,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 100  |  DMG 6   |  SPD 12
+  m_Text: HP 150  |  DMG 6   |  SPD 12
 --- !u!222 &13635647
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -790,7 +790,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 95   |  DMG 15  |  SPD 12
+  m_Text: HP 145  |  DMG 15  |  SPD 12
 --- !u!222 &118107906
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2074,7 +2074,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 135  |  DMG 12  |  SPD 11
+  m_Text: HP 205  |  DMG 12  |  SPD 11
 --- !u!222 &312803904
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3049,7 +3049,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 100  |  DMG 6   |  SPD 14
+  m_Text: HP 150  |  DMG 6   |  SPD 14
 --- !u!222 &406829030
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3466,7 +3466,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 100  |  DMG 5   |  SPD 12
+  m_Text: HP 150  |  DMG 5   |  SPD 12
 --- !u!222 &442820440
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3545,7 +3545,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: 'Leaves ice trail: freezes 3s & deals 4 DMG'
+  m_Text: 'Leaves ice trail: slows 3s & deals 4 DMG'
 --- !u!222 &445609509
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -4276,7 +4276,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 135  |  DMG 12  |  SPD 11
+  m_Text: HP 205  |  DMG 12  |  SPD 11
 --- !u!222 &523287029
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -4637,7 +4637,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 100  |  DMG 16  |  SPD 12
+  m_Text: HP 150  |  DMG 16  |  SPD 12
 --- !u!222 &566695380
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -7173,7 +7173,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 100  |  DMG 5   |  SPD 12
+  m_Text: HP 150  |  DMG 5   |  SPD 12
 --- !u!222 &1033697341
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -7364,7 +7364,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 120  |  DMG 4   |  SPD 12
+  m_Text: HP 180  |  DMG 4   |  SPD 12
 --- !u!222 &1103945006
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -8572,7 +8572,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 100  |  DMG 6   |  SPD 14
+  m_Text: HP 150  |  DMG 6   |  SPD 14
 --- !u!222 &1343674005
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -8730,7 +8730,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 95   |  DMG 15  |  SPD 12
+  m_Text: HP 145  |  DMG 15  |  SPD 12
 --- !u!222 &1418004120
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -8840,7 +8840,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: 'Leaves ice trail: freezes 3s & deals 4 DMG'
+  m_Text: 'Leaves ice trail: slows 3s & deals 4 DMG'
 --- !u!222 &1438777151
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -8994,7 +8994,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: 'Every 3s: drops a landmine (8 DMG + knockback)'
+  m_Text: 'Every 1.2s: drops a landmine (12 DMG AoE + knockback)'
 --- !u!222 &1483483165
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -9152,7 +9152,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 100  |  DMG 5   |  SPD 12
+  m_Text: HP 150  |  DMG 5   |  SPD 12
 --- !u!222 &1505521603
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -9389,7 +9389,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 100  |  DMG 6   |  SPD 12
+  m_Text: HP 150  |  DMG 6   |  SPD 12
 --- !u!222 &1544773456
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -10706,7 +10706,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: 'Every 3s: drops a landmine (8 DMG + knockback)'
+  m_Text: 'Every 1.2s: drops a landmine (12 DMG AoE + knockback)'
 --- !u!222 &1792318158
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -11042,7 +11042,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 100  |  DMG 5   |  SPD 12
+  m_Text: HP 150  |  DMG 5   |  SPD 12
 --- !u!222 &1821329069
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -11639,7 +11639,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 120  |  DMG 4   |  SPD 12
+  m_Text: HP 180  |  DMG 4   |  SPD 12
 --- !u!222 &1955186971
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -11830,7 +11830,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.05
-  m_Text: HP 100  |  DMG 16  |  SPD 12
+  m_Text: HP 150  |  DMG 16  |  SPD 12
 --- !u!222 &2034775739
 CanvasRenderer:
   m_ObjectHideFlags: 0

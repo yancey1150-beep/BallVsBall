@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 public class ArenaHudController : MonoBehaviour
@@ -31,6 +34,8 @@ public class ArenaHudController : MonoBehaviour
     [SerializeField] private Color rewardWinColor = new Color(0.98f, 0.82f, 0.28f, 1f);
     [SerializeField] private Color rewardLossColor = new Color(0.76f, 0.80f, 0.88f, 1f);
 
+    private int lastDisplayedSeconds = -1;
+
     private void Awake()
     {
         if (restartButtonText == null && restartButton != null)
@@ -41,6 +46,7 @@ public class ArenaHudController : MonoBehaviour
 
     private void OnEnable()
     {
+        lastDisplayedSeconds = -1;
         if (arenaManager != null)
         {
             arenaManager.OnStateChanged += HandleStateChanged;
@@ -95,6 +101,138 @@ public class ArenaHudController : MonoBehaviour
         {
             HandleCameraModeChanged(cameraController.CurrentMode);
         }
+
+        EnsureSpecialAbilityHud();
+        EnsureCornerHealthBarsHud();
+        EnsureBallRoleIndicatorsHud();
+        OptimizeArenaScene();
+    }
+
+    private void OptimizeArenaScene()
+    {
+        GetHudContainer(out RectTransform canvasRoot, out _);
+        if (canvasRoot != null)
+        {
+            HashSet<Graphic> interactiveGraphics = new();
+            Selectable[] selectables = canvasRoot.GetComponentsInChildren<Selectable>(true);
+            for (int i = 0; i < selectables.Length; i++)
+            {
+                if (selectables[i].targetGraphic != null)
+                {
+                    interactiveGraphics.Add(selectables[i].targetGraphic);
+                }
+
+                if (selectables[i].TryGetComponent(out Graphic ownGraphic))
+                {
+                    interactiveGraphics.Add(ownGraphic);
+                }
+            }
+
+            Graphic[] graphics = canvasRoot.GetComponentsInChildren<Graphic>(true);
+            for (int i = 0; i < graphics.Length; i++)
+            {
+                Graphic g = graphics[i];
+                if (!g.raycastTarget || interactiveGraphics.Contains(g))
+                {
+                    continue;
+                }
+
+                string objName = g.gameObject.name;
+                if (objName == "BallSelectPanel" || objName == "MatchEndPanel" || objName == "Card")
+                {
+                    continue;
+                }
+
+                g.raycastTarget = false;
+            }
+        }
+
+        GameObject arenaRoot = GameObject.Find("Arena");
+        if (arenaRoot != null)
+        {
+            MeshRenderer[] renderers = arenaRoot.GetComponentsInChildren<MeshRenderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                MeshRenderer r = renderers[i];
+                r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+                if (r.gameObject.name.IndexOf("Floor", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                }
+            }
+        }
+
+        Camera mainCamera = Camera.main;
+        if (mainCamera != null)
+        {
+            mainCamera.useOcclusionCulling = false;
+        }
+    }
+
+    private void EnsureSpecialAbilityHud()
+    {
+        if (arenaManager == null)
+        {
+            return;
+        }
+
+        SpecialAbilityHud existing = GetComponent<SpecialAbilityHud>()
+            ?? FindAnyObjectByType<SpecialAbilityHud>(FindObjectsInactive.Include);
+        if (existing != null)
+        {
+            return;
+        }
+
+        GetHudContainer(out RectTransform canvasRoot, out Sprite spriteTemplate);
+        SpecialAbilityHud specialHud = gameObject.AddComponent<SpecialAbilityHud>();
+        specialHud.Initialize(arenaManager, canvasRoot, spriteTemplate);
+    }
+
+    private void EnsureCornerHealthBarsHud()
+    {
+        if (arenaManager == null)
+        {
+            return;
+        }
+
+        CornerHealthBarsHud existing = GetComponent<CornerHealthBarsHud>()
+            ?? FindAnyObjectByType<CornerHealthBarsHud>(FindObjectsInactive.Include);
+        if (existing != null)
+        {
+            return;
+        }
+
+        GetHudContainer(out RectTransform canvasRoot, out Sprite spriteTemplate);
+        CornerHealthBarsHud cornerHud = gameObject.AddComponent<CornerHealthBarsHud>();
+        cornerHud.Initialize(arenaManager, canvasRoot, spriteTemplate);
+    }
+
+    private void EnsureBallRoleIndicatorsHud()
+    {
+        if (arenaManager == null)
+        {
+            return;
+        }
+
+        BallRoleIndicatorsHud existing = GetComponent<BallRoleIndicatorsHud>()
+            ?? FindAnyObjectByType<BallRoleIndicatorsHud>(FindObjectsInactive.Include);
+        if (existing != null)
+        {
+            return;
+        }
+
+        GetHudContainer(out RectTransform canvasRoot, out Sprite spriteTemplate);
+        BallRoleIndicatorsHud indicatorHud = gameObject.AddComponent<BallRoleIndicatorsHud>();
+        indicatorHud.Initialize(arenaManager, canvasRoot, spriteTemplate);
+    }
+
+    private void GetHudContainer(out RectTransform canvasRoot, out Sprite spriteTemplate)
+    {
+        Canvas canvas = GetComponentInParent<Canvas>() ?? GetComponent<Canvas>();
+        canvasRoot = canvas != null ? canvas.GetComponent<RectTransform>() : transform as RectTransform;
+        spriteTemplate = speedToggleButton != null && speedToggleButton.image != null
+            ? speedToggleButton.image.sprite
+            : null;
     }
 
     private void HandleStateChanged(ArenaManager.MatchState state)
@@ -129,6 +267,12 @@ public class ArenaHudController : MonoBehaviour
         }
 
         int totalSeconds = Mathf.CeilToInt(Mathf.Max(0f, seconds));
+        if (totalSeconds == lastDisplayedSeconds)
+        {
+            return;
+        }
+
+        lastDisplayedSeconds = totalSeconds;
         int minutes = totalSeconds / 60;
         int remainder = totalSeconds % 60;
         timerText.text = $"{minutes:00}:{remainder:00}";

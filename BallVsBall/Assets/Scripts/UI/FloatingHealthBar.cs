@@ -10,7 +10,7 @@ public class FloatingHealthBar : MonoBehaviour
     [SerializeField] private Color lowHealthColor = new Color(0.92f, 0.25f, 0.22f, 1f);
 
     private BallBase targetBall;
-    private Camera cachedCamera;
+    private Transform cachedCameraTransform;
 
     public void Bind(BallBase ball)
     {
@@ -56,14 +56,15 @@ public class FloatingHealthBar : MonoBehaviour
     {
         transform.position = targetBall.transform.position + worldOffset;
 
-        if (cachedCamera == null)
+        if (cachedCameraTransform == null || !cachedCameraTransform.gameObject.activeInHierarchy)
         {
-            cachedCamera = Camera.main;
+            Camera cam = Camera.main;
+            cachedCameraTransform = cam != null ? cam.transform : null;
         }
 
-        if (cachedCamera != null)
+        if (cachedCameraTransform != null)
         {
-            transform.rotation = cachedCamera.transform.rotation;
+            transform.rotation = cachedCameraTransform.rotation;
         }
     }
 

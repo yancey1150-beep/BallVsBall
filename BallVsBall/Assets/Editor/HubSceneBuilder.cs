@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -118,6 +119,9 @@ public static class HubSceneBuilder
         BuildGroundAndCourtyard(mats);
         BuildPerimeterFence(mats);
         ScatterTrees(treePrefab);
+        Material devLeafA = GetOrCreateMaterial("DevCoinFoliageA", new Color(0.95f, 0.70f, 0.10f), 0.28f, 0.15f);
+        Material devLeafB = GetOrCreateMaterial("DevCoinFoliageB", new Color(1.00f, 0.86f, 0.28f), 0.34f, 0.20f);
+        DevCoinTree.BuildHierarchy(new Vector3(6.5f, 0f, -19.5f), mats.Trunk, devLeafA, devLeafB, 10000);
 
         GameObject progressionObj = new GameObject("GameProgressionManager");
         progressionObj.AddComponent<GameProgressionManager>();
@@ -156,6 +160,7 @@ public static class HubSceneBuilder
         interactorSo.FindProperty("uiController").objectReferenceValue = uiController;
         interactorSo.ApplyModifiedPropertiesWithoutUndo();
 
+        MarkHubStaticFlags(hubScene);
         EditorSceneManager.SaveScene(hubScene, HubScenePath);
 
         bool arenaPatched = PatchArenaScene(font, uiSprite);
@@ -353,6 +358,7 @@ public static class HubSceneBuilder
             mat.SetFloat("_Metallic", metallic);
         }
 
+        mat.enableInstancing = true;
         EditorUtility.SetDirty(mat);
         return mat;
     }
@@ -855,7 +861,8 @@ public static class HubSceneBuilder
         cam.backgroundColor = new Color(0.56f, 0.80f, 0.98f);
         cam.fieldOfView = 56f;
         cam.nearClipPlane = 0.2f;
-        cam.farClipPlane = 160f;
+        cam.farClipPlane = 115f;
+        cam.useOcclusionCulling = false;
         camObj.AddComponent<AudioListener>();
         TryAddComponent(camObj, "UnityEngine.Rendering.Universal.UniversalAdditionalCameraData, Unity.RenderPipelines.Universal.Runtime");
 
@@ -909,6 +916,11 @@ public static class HubSceneBuilder
         Image objectiveBg = CreateUiPanel("ObjectiveBanner", root, uiSprite, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(32f, 28f), new Vector2(690f, 52f), new Color(0.10f, 0.13f, 0.19f, 0.86f));
         Text objectiveText = CreateUiText("ObjectiveText", objectiveBg.rectTransform, font, "Next: Challenge Master 1 (Beginner) on the right for 100 Coins.", 19, FontStyle.Bold, new Color(0.92f, 0.95f, 1f), TextAnchor.MiddleLeft);
         StretchFill(objectiveText.rectTransform, 20f, 6f);
+
+        Button resetProgressBtn = CreateUiButton("ResetProgressButton", root, uiSprite, font, "RESET PROGRESS", 17, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-32f, 28f), new Vector2(224f, 52f), new Color(0.64f, 0.20f, 0.22f, 0.92f), out _);
+        Navigation resetNav = resetProgressBtn.navigation;
+        resetNav.mode = Navigation.Mode.None;
+        resetProgressBtn.navigation = resetNav;
 
         Image promptBg = CreateUiPanel("InteractPrompt", root, uiSprite, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 118f), new Vector2(490f, 56f), new Color(0.10f, 0.14f, 0.22f, 0.94f));
         Text promptText = CreateUiText("PromptText", promptBg.rectTransform, font, "[E] Interact", 22, FontStyle.Bold, new Color(1f, 0.90f, 0.42f), TextAnchor.MiddleCenter);
@@ -1029,6 +1041,7 @@ public static class HubSceneBuilder
         so.FindProperty("shopCoinsText").objectReferenceValue = shopCoinsText;
         so.FindProperty("shopFeedbackText").objectReferenceValue = shopFeedbackText;
         so.FindProperty("shopCloseButton").objectReferenceValue = shopCloseBtn;
+        so.FindProperty("resetProgressButton").objectReferenceValue = resetProgressBtn;
 
         SerializedProperty slotsProp = so.FindProperty("shopSlots");
         slotsProp.arraySize = slotRefs.Length;
@@ -1058,9 +1071,9 @@ public static class HubSceneBuilder
         }
 
         Scene arenaScene = EditorSceneManager.OpenScene(ArenaScenePath, OpenSceneMode.Single);
-        ArenaManager arenaManager = UnityEngine.Object.FindFirstObjectByType<ArenaManager>(FindObjectsInactive.Include);
-        ArenaHudController hudController = UnityEngine.Object.FindFirstObjectByType<ArenaHudController>(FindObjectsInactive.Include);
-        BallSelectionHud selectionHud = UnityEngine.Object.FindFirstObjectByType<BallSelectionHud>(FindObjectsInactive.Include);
+        ArenaManager arenaManager = UnityEngine.Object.FindAnyObjectByType<ArenaManager>(FindObjectsInactive.Include);
+        ArenaHudController hudController = UnityEngine.Object.FindAnyObjectByType<ArenaHudController>(FindObjectsInactive.Include);
+        BallSelectionHud selectionHud = UnityEngine.Object.FindAnyObjectByType<BallSelectionHud>(FindObjectsInactive.Include);
 
         Transform hudCanvas = FindSceneTransform(arenaScene, "HUDCanvas");
         if (hudCanvas != null && selectionHud != null)
@@ -1193,9 +1206,11 @@ public static class HubSceneBuilder
         box.transform.SetParent(parent, false);
         box.transform.localPosition = localPos;
         box.transform.localScale = localScale;
+        Renderer rend = box.GetComponent<Renderer>();
+        rend.reflectionProbeUsage = ReflectionProbeUsage.Off;
         if (material != null)
         {
-            box.GetComponent<Renderer>().sharedMaterial = material;
+            rend.sharedMaterial = material;
         }
 
         if (!keepCollider)
@@ -1240,9 +1255,70 @@ public static class HubSceneBuilder
         if (font != null && obj.TryGetComponent(out MeshRenderer renderer))
         {
             renderer.sharedMaterial = font.material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
         }
 
         return mesh;
+    }
+
+    private static void MarkHubStaticFlags(Scene scene)
+    {
+        StaticEditorFlags flags = StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic;
+        string[] staticRoots = { "Environment", "PerimeterFence", "Trees", "PlayerShopStall" };
+        for (int i = 0; i < staticRoots.Length; i++)
+        {
+            Transform root = FindSceneTransform(scene, staticRoots[i]);
+            if (root != null)
+            {
+                SetStaticRecursive(root, flags, staticRoots[i] == "PerimeterFence");
+            }
+        }
+
+        string[] gyms = { "Gym_Stage1_Beginner", "Gym_Stage2_Normal", "Gym_Stage3_Boss" };
+        for (int i = 0; i < gyms.Length; i++)
+        {
+            Transform station = FindSceneTransform(scene, gyms[i]);
+            if (station == null)
+            {
+                continue;
+            }
+
+            for (int c = 0; c < station.childCount; c++)
+            {
+                Transform child = station.GetChild(c);
+                if (child.GetComponent<GymMasterNpc>() == null)
+                {
+                    SetStaticRecursive(child, flags, false);
+                }
+            }
+        }
+    }
+
+    private static void SetStaticRecursive(Transform node, StaticEditorFlags flags, bool disableShadows)
+    {
+        if (node.GetComponent<WorldBillboard>() == null && node.GetComponent<TextMesh>() == null)
+        {
+            GameObjectUtility.SetStaticEditorFlags(node.gameObject, flags);
+        }
+
+        if (node.TryGetComponent(out MeshRenderer rend))
+        {
+            rend.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            string n = node.name;
+            if (disableShadows || n == "MeadowGround" || n == "CentralCourtyard" || n == "CourtyardCenterDisc"
+                || n.StartsWith("Path_") || n.StartsWith("Stripe_") || n.StartsWith("Trim")
+                || n == "CounterBackTrim" || n == "SignFrame" || node.GetComponent<TextMesh>() != null)
+            {
+                rend.shadowCastingMode = ShadowCastingMode.Off;
+            }
+        }
+
+        for (int i = 0; i < node.childCount; i++)
+        {
+            SetStaticRecursive(node.GetChild(i), flags, disableShadows);
+        }
     }
 
     private static Image CreateUiPanel(
@@ -1263,6 +1339,7 @@ public static class HubSceneBuilder
         Image img = obj.GetComponent<Image>();
         img.sprite = sprite;
         img.color = color;
+        img.raycastTarget = name == "DialoguePanel" || name == "ShopPanel" || name == "Card";
         return img;
     }
 
@@ -1316,6 +1393,7 @@ public static class HubSceneBuilder
         out Text labelText)
     {
         Image bg = CreateUiPanel(name, parent, sprite, anchorMin, anchorMax, pivot, anchoredPos, sizeDelta, bgColor);
+        bg.raycastTarget = true;
         Button button = bg.gameObject.AddComponent<Button>();
         button.targetGraphic = bg;
         labelText = CreateUiText("Label", bg.rectTransform, font, label, fontSize, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);

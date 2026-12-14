@@ -153,14 +153,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2abf4891429694c319f95471659a9d1d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VampireBall
-  maxHP: 95
-  currentHP: 95
+  maxHP: 145
+  currentHP: 145
   baseDamage: 15
   moveSpeed: 12
   teamId: 0
-  wallPerturbationDegrees: 3
+  wallPerturbationDegrees: 24
   hitCooldown: 0.08
   initialDirection: {x: 1, y: 0, z: 0}
   launchOnStart: 0
-  debugCombatLogs: 1
+  debugCombatLogs: 0
   lifestealRatio: 0.3

@@ -19,6 +19,9 @@ public class HubCameraRig : MonoBehaviour
 
     public bool OrbitLocked { get; set; }
 
+    private Vector3 lastPivot;
+    private bool settled;
+
     private void Start()
     {
         SnapBehindTarget();
@@ -33,8 +36,11 @@ public class HubCameraRig : MonoBehaviour
 
         yaw = target.eulerAngles.y;
         Vector3 pivot = target.position + lookOffset;
-        transform.position = ComputeDesiredPosition(pivot);
+        Vector3 pos = ComputeDesiredPosition(pivot);
+        transform.position = pos;
         transform.LookAt(pivot);
+        lastPivot = pivot;
+        settled = true;
     }
 
     private void LateUpdate()
@@ -44,28 +50,54 @@ public class HubCameraRig : MonoBehaviour
             return;
         }
 
+        bool inputChanged = false;
         Mouse mouse = Mouse.current;
         if (!OrbitLocked && mouse != null)
         {
             if (mouse.rightButton.isPressed)
             {
                 Vector2 delta = mouse.delta.ReadValue();
-                yaw += delta.x * orbitSensitivity;
-                pitch = Mathf.Clamp(pitch - delta.y * orbitSensitivity, minPitch, maxPitch);
+                if (delta.sqrMagnitude > 0.0001f)
+                {
+                    yaw += delta.x * orbitSensitivity;
+                    pitch = Mathf.Clamp(pitch - delta.y * orbitSensitivity, minPitch, maxPitch);
+                    inputChanged = true;
+                }
             }
 
             float scrollY = mouse.scroll.ReadValue().y;
             if (Mathf.Abs(scrollY) > 0.01f)
             {
-                distance = Mathf.Clamp(distance - Mathf.Sign(scrollY) * zoomSensitivity, minDistance, maxDistance);
+                float nextDistance = Mathf.Clamp(distance - Mathf.Sign(scrollY) * zoomSensitivity, minDistance, maxDistance);
+                if (!Mathf.Approximately(nextDistance, distance))
+                {
+                    distance = nextDistance;
+                    inputChanged = true;
+                }
             }
         }
 
         Vector3 pivot = target.position + lookOffset;
+        if (!inputChanged && settled && (pivot - lastPivot).sqrMagnitude < 0.00001f)
+        {
+            return;
+        }
+
         Vector3 desiredPosition = ComputeDesiredPosition(pivot);
+        if ((transform.position - desiredPosition).sqrMagnitude < 0.00005f && (pivot - lastPivot).sqrMagnitude < 0.00001f)
+        {
+            transform.position = desiredPosition;
+            transform.LookAt(pivot);
+            lastPivot = pivot;
+            settled = true;
+            return;
+        }
+
         float blend = 1f - Mathf.Exp(-followLerp * Time.deltaTime);
         transform.position = Vector3.Lerp(transform.position, desiredPosition, blend);
         transform.LookAt(pivot);
+        lastPivot = pivot;
+        settled = false;
     }
 
     private Vector3 ComputeDesiredPosition(Vector3 pivot)

@@ -153,14 +153,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c65bb6e441c74b159cd65860c2e5879, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpikeBall
-  maxHP: 135
-  currentHP: 135
+  maxHP: 205
+  currentHP: 205
   baseDamage: 12
   moveSpeed: 11
   teamId: 0
-  wallPerturbationDegrees: 3
+  wallPerturbationDegrees: 24
   hitCooldown: 0.08
   initialDirection: {x: 1, y: 0, z: 0}
   launchOnStart: 0
-  debugCombatLogs: 1
+  debugCombatLogs: 0
   reflectRatio: 0.25

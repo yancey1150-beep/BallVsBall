@@ -17,6 +17,9 @@ public class BallSelectionHud : MonoBehaviour
     [SerializeField] private Color lockedEnemySelectedColor = new Color(0.78f, 0.28f, 0.24f, 1f);
 
     private string[] cachedPlayerLabels;
+    private Text[] cachedPlayerNameTexts;
+    private Text[][] playerButtonTexts;
+    private Text[][] enemyButtonTexts;
 
     private void Awake()
     {
@@ -32,14 +35,52 @@ public class BallSelectionHud : MonoBehaviour
         if (playerBallButtons != null)
         {
             cachedPlayerLabels = new string[playerBallButtons.Length];
+            cachedPlayerNameTexts = new Text[playerBallButtons.Length];
+            playerButtonTexts = new Text[playerBallButtons.Length][];
             for (int i = 0; i < playerBallButtons.Length; i++)
             {
-                Text nameText = FindNameLabel(playerBallButtons[i]);
+                Button button = playerBallButtons[i];
+                Text nameText = FindNameLabel(button);
+                cachedPlayerNameTexts[i] = nameText;
                 if (nameText != null)
                 {
                     cachedPlayerLabels[i] = nameText.text;
                 }
+
+                if (button != null)
+                {
+                    playerButtonTexts[i] = button.GetComponentsInChildren<Text>(true);
+                }
+
+                ApplyCatalogSummary(button, i);
             }
+        }
+
+        if (enemyBallButtons != null)
+        {
+            enemyButtonTexts = new Text[enemyBallButtons.Length][];
+            for (int i = 0; i < enemyBallButtons.Length; i++)
+            {
+                if (enemyBallButtons[i] != null)
+                {
+                    enemyButtonTexts[i] = enemyBallButtons[i].GetComponentsInChildren<Text>(true);
+                }
+            }
+        }
+    }
+
+    private static void ApplyCatalogSummary(Button button, int index)
+    {
+        BallCatalogEntry entry = BallCatalog.GetByIndex(index);
+        if (button == null || entry == null)
+        {
+            return;
+        }
+
+        Transform passiveTf = button.transform.Find("Passive");
+        if (passiveTf != null && passiveTf.TryGetComponent(out Text passiveText))
+        {
+            passiveText.text = entry.PassiveSummary;
         }
     }
 
@@ -142,13 +183,14 @@ public class BallSelectionHud : MonoBehaviour
                     : (i == selectedIndex ? selectedColor : unselectedColor);
             }
 
-            Text nameText = FindNameLabel(button);
+            Text nameText = cachedPlayerNameTexts != null && i < cachedPlayerNameTexts.Length ? cachedPlayerNameTexts[i] : FindNameLabel(button);
             if (nameText != null && cachedPlayerLabels != null && i < cachedPlayerLabels.Length && !string.IsNullOrEmpty(cachedPlayerLabels[i]))
             {
                 nameText.text = unlocked ? cachedPlayerLabels[i] : $"{cachedPlayerLabels[i]} [LOCKED]";
             }
 
-            SetChildTextAlpha(button, unlocked ? 1f : 0.42f);
+            Text[] texts = playerButtonTexts != null && i < playerButtonTexts.Length ? playerButtonTexts[i] : null;
+            SetChildTextAlpha(texts, unlocked ? 1f : 0.42f);
         }
     }
 
@@ -182,7 +224,8 @@ public class BallSelectionHud : MonoBehaviour
                 }
             }
 
-            SetChildTextAlpha(button, !isChallenge || isSelected ? 1f : 0.34f);
+            Text[] texts = enemyButtonTexts != null && i < enemyButtonTexts.Length ? enemyButtonTexts[i] : null;
+            SetChildTextAlpha(texts, !isChallenge || isSelected ? 1f : 0.34f);
         }
     }
 
@@ -197,11 +240,20 @@ public class BallSelectionHud : MonoBehaviour
         return nameTransform != null ? nameTransform.GetComponent<Text>() : null;
     }
 
-    private static void SetChildTextAlpha(Button button, float alpha)
+    private static void SetChildTextAlpha(Text[] texts, float alpha)
     {
-        Text[] texts = button.GetComponentsInChildren<Text>(true);
+        if (texts == null)
+        {
+            return;
+        }
+
         for (int i = 0; i < texts.Length; i++)
         {
+            if (texts[i] == null)
+            {
+                continue;
+            }
+
             Color color = texts[i].color;
             color.a = alpha;
             texts[i].color = color;

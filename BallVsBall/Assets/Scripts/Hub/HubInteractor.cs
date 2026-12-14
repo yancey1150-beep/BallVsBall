@@ -6,9 +6,15 @@ public class HubInteractor : MonoBehaviour
     [SerializeField] private float interactRadius = 2.6f;
     [SerializeField] private LayerMask interactMask = ~0;
     [SerializeField] private HubUiController uiController;
+    [SerializeField] private float pollInterval = 0.1f;
+
+    private const float MoveRefreshThresholdSqr = 0.0225f;
 
     private readonly Collider[] overlapBuffer = new Collider[24];
     private IHubInteractable currentTarget;
+    private Vector3 lastPollPosition;
+    private float nextPollTime;
+    private bool forceRefresh = true;
 
     private void Update()
     {
@@ -19,24 +25,37 @@ public class HubInteractor : MonoBehaviour
 
         if (uiController.IsModalOpen)
         {
-            currentTarget = null;
-            uiController.SetInteractPrompt(null);
+            if (currentTarget != null)
+            {
+                currentTarget = null;
+                uiController.SetInteractPrompt(null);
+            }
+
+            forceRefresh = true;
             return;
         }
 
-        currentTarget = FindNearestInteractable();
-        uiController.SetInteractPrompt(currentTarget != null ? currentTarget.GetPromptText() : null);
+        Vector3 currentPos = transform.position;
+        if (forceRefresh || Time.time >= nextPollTime || (currentPos - lastPollPosition).sqrMagnitude >= MoveRefreshThresholdSqr)
+        {
+            forceRefresh = false;
+            lastPollPosition = currentPos;
+            nextPollTime = Time.time + pollInterval;
+            currentTarget = FindNearestInteractable(currentPos);
+            uiController.SetInteractPrompt(currentTarget != null ? currentTarget.GetPromptText() : null);
+        }
 
         Keyboard keyboard = Keyboard.current;
         if (currentTarget != null && keyboard != null && keyboard.eKey.wasPressedThisFrame)
         {
             currentTarget.Interact(uiController, transform);
+            forceRefresh = true;
         }
     }
 
-    private IHubInteractable FindNearestInteractable()
+    private IHubInteractable FindNearestInteractable(Vector3 position)
     {
-        Vector3 origin = transform.position + Vector3.up;
+        Vector3 origin = position + Vector3.up;
         int hitCount = Physics.OverlapSphereNonAlloc(origin, interactRadius, overlapBuffer, interactMask, QueryTriggerInteraction.Collide);
 
         IHubInteractable closest = null;

@@ -549,16 +549,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7cd6abf592b7e4bcba9a88b817ff01f5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EightBall
-  maxHP: 100
-  currentHP: 100
+  maxHP: 150
+  currentHP: 150
   baseDamage: 5
   moveSpeed: 12
   teamId: 0
-  wallPerturbationDegrees: 3
+  wallPerturbationDegrees: 24
   hitCooldown: 0.08
   initialDirection: {x: 1, y: 0, z: 0.6}
   launchOnStart: 0
-  debugCombatLogs: 1
+  debugCombatLogs: 0
   cuePivot: {fileID: 5538659521856360540}
   cueStick: {fileID: 2928046926151266770}
   cueInterval: 3

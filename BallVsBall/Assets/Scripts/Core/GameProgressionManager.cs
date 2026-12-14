@@ -109,6 +109,18 @@ public class GameProgressionManager : MonoBehaviour
         return coins >= price;
     }
 
+    public void AddCoins(int amount)
+    {
+        if (amount <= 0)
+        {
+            return;
+        }
+
+        coins += amount;
+        SaveProgress();
+        OnProgressionChanged?.Invoke();
+    }
+
     public bool TryPurchaseBall(int index, out string feedback)
     {
         BallCatalogEntry entry = BallCatalog.GetByIndex(index);
@@ -225,7 +237,7 @@ public class GameProgressionManager : MonoBehaviour
 
     public void ResetProgress()
     {
-        ClearSavedPrefs();
+        ClearSavedPrefs(false);
         coins = 0;
         hasVictoryBadge = false;
         unlockedBallIds.Clear();
@@ -238,13 +250,16 @@ public class GameProgressionManager : MonoBehaviour
         OnProgressionChanged?.Invoke();
     }
 
-    public static void ClearSavedPrefs()
+    public static void ClearSavedPrefs(bool saveImmediately = true)
     {
         PlayerPrefs.DeleteKey(CoinsKey);
         PlayerPrefs.DeleteKey(UnlockedBallsKey);
         PlayerPrefs.DeleteKey(DefeatedMastersKey);
         PlayerPrefs.DeleteKey(VictoryBadgeKey);
-        PlayerPrefs.Save();
+        if (saveImmediately)
+        {
+            PlayerPrefs.Save();
+        }
     }
 
     private void LoadProgress()

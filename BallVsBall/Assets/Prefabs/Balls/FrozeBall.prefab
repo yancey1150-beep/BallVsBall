@@ -153,16 +153,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f687039a5b40c46048cd0e3a5149e79b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FrozeBall
-  maxHP: 100
-  currentHP: 100
+  maxHP: 150
+  currentHP: 150
   baseDamage: 6
   moveSpeed: 14
   teamId: 0
-  wallPerturbationDegrees: 3
+  wallPerturbationDegrees: 24
   hitCooldown: 0.08
   initialDirection: {x: 1, y: 0, z: 0.6}
   launchOnStart: 0
-  debugCombatLogs: 1
+  debugCombatLogs: 0
   icePatchPrefab: {fileID: 2363071223793074438, guid: 23a9114049c2b41bab6bb0682f6d84b6, type: 3}
   spawnDistance: 1.75
   patchDamage: 4

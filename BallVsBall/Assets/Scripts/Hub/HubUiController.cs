@@ -1,6 +1,7 @@
 using System;
 using System.Text;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -41,6 +42,10 @@ public class HubUiController : MonoBehaviour
     [SerializeField] private Text shopCoinsText;
     [SerializeField] private Text shopFeedbackText;
     [SerializeField] private Button shopCloseButton;
+    [SerializeField] private Button resetProgressButton;
+    [SerializeField] private Vector3 devCoinTreePosition = new Vector3(6.5f, 0f, -19.5f);
+    [SerializeField] private int devCoinTreeAmount = 10000;
+    [SerializeField] private float toastDuration = 2.2f;
     [SerializeField] private ShopSlotRefs[] shopSlots;
     [SerializeField] private Color ownedCardColor = new Color(0.14f, 0.25f, 0.20f, 0.96f);
     [SerializeField] private Color availableCardColor = new Color(0.16f, 0.20f, 0.28f, 0.96f);
@@ -56,6 +61,10 @@ public class HubUiController : MonoBehaviour
     public bool IsModalOpen => (dialogueRoot != null && dialogueRoot.activeSelf) || (shopRoot != null && shopRoot.activeSelf);
 
     private Action pendingPrimaryAction;
+    private GameObject toastRoot;
+    private Text toastText;
+    private float toastTimer;
+    private string lastPromptText;
 
     private void Awake()
     {
@@ -97,6 +106,12 @@ public class HubUiController : MonoBehaviour
             GameProgressionManager.Instance.OnProgressionChanged += RefreshAll;
         }
 
+        ConfigureCoinTextFit(coinsText, 24);
+        ConfigureCoinTextFit(shopCoinsText, 25);
+        EnsureDevCoinTree();
+        EnsureResetProgressButton();
+        EnsureToastBanner();
+        HubSceneOptimizer.Apply(gameObject.scene, GetComponent<Canvas>());
         CloseAllModals();
         SetInteractPrompt(null);
         RefreshAll();
@@ -112,6 +127,15 @@ public class HubUiController : MonoBehaviour
 
     private void Update()
     {
+        if (toastTimer > 0f)
+        {
+            toastTimer -= Time.deltaTime;
+            if (toastTimer <= 0f && toastRoot != null)
+            {
+                toastRoot.SetActive(false);
+            }
+        }
+
         Keyboard keyboard = Keyboard.current;
         if (IsModalOpen && keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
         {
@@ -119,17 +143,36 @@ public class HubUiController : MonoBehaviour
         }
     }
 
+    public void ShowToast(string message, Color color)
+    {
+        EnsureToastBanner();
+        if (toastRoot == null || toastText == null)
+        {
+            return;
+        }
+
+        toastText.text = message;
+        toastText.color = color;
+        toastRoot.SetActive(true);
+        toastTimer = toastDuration;
+    }
+
     public void SetInteractPrompt(string text)
     {
         bool show = !IsModalOpen && !string.IsNullOrEmpty(text);
-        if (promptRoot != null)
+        if (promptRoot != null && promptRoot.activeSelf != show)
         {
             promptRoot.SetActive(show);
         }
 
-        if (show && promptText != null)
+        if (show && promptText != null && !string.Equals(lastPromptText, text))
         {
+            lastPromptText = text;
             promptText.text = text;
+        }
+        else if (!show)
+        {
+            lastPromptText = null;
         }
     }
 
@@ -287,8 +330,168 @@ public class HubUiController : MonoBehaviour
             shopFeedbackText.text = feedback;
             shopFeedbackText.color = purchased ? feedbackSuccessColor : feedbackErrorColor;
         }
+    }
 
-        RefreshAll();
+    private void HandleResetProgressClicked()
+    {
+        bool hadProgression = GameProgressionManager.Instance != null;
+        if (hadProgression)
+        {
+            GameProgressionManager.Instance.ResetProgress();
+        }
+
+        CloseAllModals();
+        if (EventSystem.current != null && resetProgressButton != null && EventSystem.current.currentSelectedGameObject == resetProgressButton.gameObject)
+        {
+            EventSystem.current.SetSelectedGameObject(null);
+        }
+
+        if (!hadProgression)
+        {
+            RefreshAll();
+        }
+        ShowToast("PROGRESS RESET", new Color(1f, 0.62f, 0.58f, 1f));
+    }
+
+    private void EnsureDevCoinTree()
+    {
+        if (FindAnyObjectByType<DevCoinTree>(FindObjectsInactive.Include) == null)
+        {
+            DevCoinTree.SpawnAt(devCoinTreePosition, devCoinTreeAmount);
+        }
+    }
+
+    private void EnsureResetProgressButton()
+    {
+        if (resetProgressButton == null)
+        {
+            RectTransform canvasRoot = GetComponent<RectTransform>();
+            if (canvasRoot == null)
+            {
+                return;
+            }
+
+            Sprite sprite = badgeBackground != null ? badgeBackground.sprite : null;
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+            GameObject btnObj = new GameObject("ResetProgressButton", typeof(RectTransform), typeof(Image), typeof(Button));
+            btnObj.transform.SetParent(canvasRoot, false);
+            PlaceBehindModals(btnObj.transform, canvasRoot);
+
+            RectTransform rect = btnObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(1f, 0f);
+            rect.anchorMax = new Vector2(1f, 0f);
+            rect.pivot = new Vector2(1f, 0f);
+            rect.anchoredPosition = new Vector2(-32f, 28f);
+            rect.sizeDelta = new Vector2(224f, 52f);
+            rect.localScale = Vector3.one;
+
+            Image bg = btnObj.GetComponent<Image>();
+            bg.sprite = sprite;
+            bg.color = new Color(0.64f, 0.20f, 0.22f, 0.92f);
+
+            resetProgressButton = btnObj.GetComponent<Button>();
+            resetProgressButton.targetGraphic = bg;
+            Navigation nav = resetProgressButton.navigation;
+            nav.mode = Navigation.Mode.None;
+            resetProgressButton.navigation = nav;
+
+            GameObject labelObj = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            labelObj.transform.SetParent(rect, false);
+            RectTransform labelRect = labelObj.GetComponent<RectTransform>();
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = new Vector2(8f, 4f);
+            labelRect.offsetMax = new Vector2(-8f, -4f);
+            Text label = labelObj.GetComponent<Text>();
+            label.font = font;
+            label.text = "RESET PROGRESS";
+            label.fontSize = 17;
+            label.fontStyle = FontStyle.Bold;
+            label.color = Color.white;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.raycastTarget = false;
+        }
+
+        resetProgressButton.onClick.RemoveListener(HandleResetProgressClicked);
+        resetProgressButton.onClick.AddListener(HandleResetProgressClicked);
+    }
+
+    private void EnsureToastBanner()
+    {
+        if (toastRoot != null)
+        {
+            return;
+        }
+
+        RectTransform canvasRoot = GetComponent<RectTransform>();
+        if (canvasRoot == null)
+        {
+            return;
+        }
+
+        Sprite sprite = badgeBackground != null ? badgeBackground.sprite : null;
+        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+        GameObject obj = new GameObject("DevToast", typeof(RectTransform), typeof(Image));
+        obj.transform.SetParent(canvasRoot, false);
+        RectTransform rect = obj.GetComponent<RectTransform>();
+        rect.anchorMin = new Vector2(0.5f, 1f);
+        rect.anchorMax = new Vector2(0.5f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, -96f);
+        rect.sizeDelta = new Vector2(400f, 48f);
+        rect.localScale = Vector3.one;
+
+        Image bg = obj.GetComponent<Image>();
+        bg.sprite = sprite;
+        bg.color = new Color(0.10f, 0.13f, 0.20f, 0.94f);
+        bg.raycastTarget = false;
+
+        GameObject labelObj = new GameObject("Text", typeof(RectTransform), typeof(Text));
+        labelObj.transform.SetParent(rect, false);
+        RectTransform labelRect = labelObj.GetComponent<RectTransform>();
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.offsetMin = new Vector2(14f, 4f);
+        labelRect.offsetMax = new Vector2(-14f, -4f);
+        toastText = labelObj.GetComponent<Text>();
+        toastText.font = font;
+        toastText.fontSize = 20;
+        toastText.fontStyle = FontStyle.Bold;
+        toastText.alignment = TextAnchor.MiddleCenter;
+        toastText.raycastTarget = false;
+
+        toastRoot = obj;
+        toastRoot.SetActive(false);
+    }
+
+    private void PlaceBehindModals(Transform child, RectTransform canvasRoot)
+    {
+        int insertIndex = canvasRoot.childCount - 1;
+        if (dialogueRoot != null)
+        {
+            insertIndex = Mathf.Min(insertIndex, dialogueRoot.transform.GetSiblingIndex());
+        }
+
+        if (shopRoot != null)
+        {
+            insertIndex = Mathf.Min(insertIndex, shopRoot.transform.GetSiblingIndex());
+        }
+
+        child.SetSiblingIndex(insertIndex);
+    }
+
+    private static void ConfigureCoinTextFit(Text text, int maxSize)
+    {
+        if (text == null)
+        {
+            return;
+        }
+
+        text.resizeTextForBestFit = true;
+        text.resizeTextMinSize = 14;
+        text.resizeTextMaxSize = maxSize;
     }
 
     private void LaunchChallenge(MasterChallengeData data, Vector3 returnPos, float returnYaw)

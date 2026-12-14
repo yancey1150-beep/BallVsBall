@@ -312,16 +312,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31eaabe4d82b94fd38d49f36c6ec063b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AxeBall
-  maxHP: 120
-  currentHP: 100
+  maxHP: 180
+  currentHP: 180
   baseDamage: 4
   moveSpeed: 12
   teamId: 0
-  wallPerturbationDegrees: 3
+  wallPerturbationDegrees: 24
   hitCooldown: 0.08
   initialDirection: {x: 1, y: 0, z: 0.6}
   launchOnStart: 0
-  debugCombatLogs: 1
+  debugCombatLogs: 0
   axePivot: {fileID: 3832442297892110593}
   axeHitbox: {fileID: 1326437311070430928}
   axeDamage: 10

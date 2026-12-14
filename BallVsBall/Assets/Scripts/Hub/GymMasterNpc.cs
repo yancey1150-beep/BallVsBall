@@ -15,6 +15,7 @@ public class GymMasterNpc : MonoBehaviour, IHubInteractable
     public MasterChallengeData Challenge => challenge;
 
     private Vector3 emblemBaseLocalPos;
+    private string cachedPromptText;
 
     private void Awake()
     {
@@ -64,14 +65,12 @@ public class GymMasterNpc : MonoBehaviour, IHubInteractable
 
     public string GetPromptText()
     {
-        if (challenge == null)
+        if (cachedPromptText == null)
         {
-            return "[E] Challenge Gym Master";
+            UpdateCachedPrompt(IsDefeated());
         }
 
-        return IsDefeated()
-            ? $"[E] Rematch {challenge.DisplayName}"
-            : $"[E] Challenge {challenge.DisplayName}";
+        return cachedPromptText;
     }
 
     public Vector3 GetInteractionPoint()
@@ -89,15 +88,29 @@ public class GymMasterNpc : MonoBehaviour, IHubInteractable
 
     public void RefreshBanner()
     {
+        bool cleared = IsDefeated();
+        UpdateCachedPrompt(cleared);
         if (statusBannerText == null || challenge == null)
         {
             return;
         }
 
-        bool cleared = IsDefeated();
         statusBannerText.text = cleared
             ? $"CLEARED | {challenge.FormatRewardLabel()}"
             : $"{challenge.FormatMatchRule()} | {challenge.FormatRewardLabel()}";
         statusBannerText.color = cleared ? clearedBannerColor : rewardBannerColor;
+    }
+
+    private void UpdateCachedPrompt(bool cleared)
+    {
+        if (challenge == null)
+        {
+            cachedPromptText = "[E] Challenge Gym Master";
+            return;
+        }
+
+        cachedPromptText = cleared
+            ? $"[E] Rematch {challenge.DisplayName}"
+            : $"[E] Challenge {challenge.DisplayName}";
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,11 +13,13 @@ public class DamagePopup : MonoBehaviour
 
     private float elapsed;
     private Color baseColor;
-    private Camera cachedCamera;
+    private Transform cachedCameraTransform;
+    private Action<DamagePopup> releaseCallback;
 
-    public void Initialize(float damageAmount)
+    public void Initialize(float damageAmount, Action<DamagePopup> onRelease = null)
     {
         elapsed = 0f;
+        releaseCallback = onRelease;
         baseColor = damageAmount >= heavyHitThreshold ? heavyHitColor : normalColor;
 
         if (valueText != null)
@@ -44,20 +47,28 @@ public class DamagePopup : MonoBehaviour
 
         if (elapsed >= lifetime)
         {
-            Destroy(gameObject);
+            if (releaseCallback != null)
+            {
+                releaseCallback(this);
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
         }
     }
 
     private void FaceCamera()
     {
-        if (cachedCamera == null)
+        if (cachedCameraTransform == null || !cachedCameraTransform.gameObject.activeInHierarchy)
         {
-            cachedCamera = Camera.main;
+            Camera cam = Camera.main;
+            cachedCameraTransform = cam != null ? cam.transform : null;
         }
 
-        if (cachedCamera != null)
+        if (cachedCameraTransform != null)
         {
-            transform.rotation = cachedCamera.transform.rotation;
+            transform.rotation = cachedCameraTransform.rotation;
         }
     }
 }

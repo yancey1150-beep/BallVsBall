@@ -32,13 +32,12 @@ public class SpinningAxeHitbox : MonoBehaviour
 
     private void TryHit(Collider other)
     {
-        if (owner == null || !owner.IsLaunched || owner.IsDefeated || owner.IsFrozen)
+        if (owner == null || !owner.IsLaunched || owner.IsDefeated)
         {
             return;
         }
 
-        BallBase enemy = other.GetComponent<BallBase>();
-        if (enemy == null || enemy == owner || enemy.IsDefeated || enemy.TeamId == owner.TeamId)
+        if (!other.TryGetComponent(out BallBase enemy) || enemy == owner || enemy.IsDefeated || enemy.TeamId == owner.TeamId)
         {
             return;
         }

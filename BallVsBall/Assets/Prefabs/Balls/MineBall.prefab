@@ -154,20 +154,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bdb50b906d8da4490b48a1595b2fee11, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MineBall
-  maxHP: 100
-  currentHP: 100
+  maxHP: 150
+  currentHP: 150
   baseDamage: 6
   moveSpeed: 12
   teamId: 0
-  wallPerturbationDegrees: 3
+  wallPerturbationDegrees: 24
   hitCooldown: 0.08
   initialDirection: {x: 1, y: 0, z: 0.6}
   launchOnStart: 0
-  debugCombatLogs: 1
+  debugCombatLogs: 0
   minePrefab: {fileID: 5285204543386797972, guid: 3e16a2e1185ac4fe794a7a41a2916a6b, type: 3}
-  spawnInterval: 3
-  explosionDamage: 8
-  maxActiveMines: 6
+  spawnInterval: 1.2
+  explosionDamage: 12
+  maxActiveMines: 14
   mineFloorHeight: 0.14
 --- !u!1 &8435130510932760649
 GameObject:

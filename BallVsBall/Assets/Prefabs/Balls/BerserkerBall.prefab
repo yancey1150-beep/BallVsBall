@@ -153,16 +153,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a004f699321a4790bbeaa71da4aaa65, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BerserkerBall
-  maxHP: 100
-  currentHP: 100
+  maxHP: 150
+  currentHP: 150
   baseDamage: 16
   moveSpeed: 12
   teamId: 0
-  wallPerturbationDegrees: 3
+  wallPerturbationDegrees: 24
   hitCooldown: 0.08
   initialDirection: {x: 1, y: 0, z: 0}
   launchOnStart: 0
-  debugCombatLogs: 1
+  debugCombatLogs: 0
   maxBonusDamageRatio: 0.5
   enrageHealthThreshold: 0.5
   enrageSpeedMultiplier: 1.25

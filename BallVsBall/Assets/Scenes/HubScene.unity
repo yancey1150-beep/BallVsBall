@@ -420,7 +420,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: HP 100 | DMG 16 | SPD 12
+  m_Text: HP 150 | DMG 16 | SPD 12
 --- !u!1 &32838617
 GameObject:
   m_ObjectHideFlags: 0
@@ -499,7 +499,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: HP 100 | DMG 6 | SPD 14
+  m_Text: HP 150 | DMG 6 | SPD 14
 --- !u!1 &61323295
 GameObject:
   m_ObjectHideFlags: 0
@@ -1295,7 +1295,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Leaves an ice trail that freezes foes 3s (4 DMG).
+  m_Text: Leaves an ice trail that slows foes 3s (4 DMG).
 --- !u!1 &164285448
 GameObject:
   m_ObjectHideFlags: 0
@@ -2905,7 +2905,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: HP 120 | DMG 4 | SPD 12
+  m_Text: HP 180 | DMG 4 | SPD 12
 --- !u!1 &332427741
 GameObject:
   m_ObjectHideFlags: 0
@@ -5684,7 +5684,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: HP 100 | DMG 5 | SPD 12
+  m_Text: HP 150 | DMG 5 | SPD 12
 --- !u!1 &640094898
 GameObject:
   m_ObjectHideFlags: 0
@@ -13229,7 +13229,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Every 3s drops a landmine (8 DMG + knockback).
+  m_Text: Every 1.2s drops a landmine (12 DMG AoE + knockback).
 --- !u!1 &1403595414
 GameObject:
   m_ObjectHideFlags: 0
@@ -17239,7 +17239,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: HP 100 | DMG 6 | SPD 12
+  m_Text: HP 150 | DMG 6 | SPD 12
 --- !u!1001 &1773575094
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -17628,7 +17628,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: HP 100 | DMG 5 | SPD 12
+  m_Text: HP 150 | DMG 5 | SPD 12
 --- !u!1 &1814530294
 GameObject:
   m_ObjectHideFlags: 0
@@ -19934,7 +19934,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: HP 135 | DMG 12 | SPD 11
+  m_Text: HP 205 | DMG 12 | SPD 11
 --- !u!1 &2129681266
 GameObject:
   m_ObjectHideFlags: 0
@@ -20103,7 +20103,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: HP 95 | DMG 15 | SPD 12
+  m_Text: HP 145 | DMG 15 | SPD 12
 --- !u!1 &2144005555
 GameObject:
   m_ObjectHideFlags: 0
