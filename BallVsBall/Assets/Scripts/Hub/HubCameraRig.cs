@@ -51,8 +51,9 @@ public class HubCameraRig : MonoBehaviour
         }
 
         bool inputChanged = false;
+        bool canOrbit = !OrbitLocked && !StartScreenOverlay.IsActive;
         Mouse mouse = Mouse.current;
-        if (!OrbitLocked && mouse != null)
+        if (canOrbit && mouse != null)
         {
             if (mouse.rightButton.isPressed)
             {
@@ -69,6 +70,29 @@ public class HubCameraRig : MonoBehaviour
             if (Mathf.Abs(scrollY) > 0.01f)
             {
                 float nextDistance = Mathf.Clamp(distance - Mathf.Sign(scrollY) * zoomSensitivity, minDistance, maxDistance);
+                if (!Mathf.Approximately(nextDistance, distance))
+                {
+                    distance = nextDistance;
+                    inputChanged = true;
+                }
+            }
+        }
+
+        if (canOrbit)
+        {
+            Vector2 stickOrbit = Ps4InputHelper.GetCameraOrbitVector();
+            if (stickOrbit.sqrMagnitude > 0.0001f)
+            {
+                float stickSpeed = 135f * Time.deltaTime;
+                yaw += stickOrbit.x * stickSpeed;
+                pitch = Mathf.Clamp(pitch - stickOrbit.y * (stickSpeed * 0.72f), minPitch, maxPitch);
+                inputChanged = true;
+            }
+
+            float zoomAxis = Ps4InputHelper.GetZoomAxis();
+            if (Mathf.Abs(zoomAxis) > 0.01f)
+            {
+                float nextDistance = Mathf.Clamp(distance - zoomAxis * (zoomSensitivity * 8f) * Time.deltaTime, minDistance, maxDistance);
                 if (!Mathf.Approximately(nextDistance, distance))
                 {
                     distance = nextDistance;

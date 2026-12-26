@@ -428,8 +428,8 @@ public class ArenaManager : MonoBehaviour
         EmitScore();
         OnTimerChanged?.Invoke(remainingTime);
         string status = IsChallengeMode
-            ? $"{activeChallenge.StageLabel} - ROUND {currentRound} - AIM & CLICK"
-            : $"ROUND {currentRound} - AIM & CLICK";
+            ? $"{activeChallenge.StageLabel} - ROUND {currentRound} - AIM & LAUNCH"
+            : $"ROUND {currentRound} - AIM & LAUNCH";
         SetStatus(status);
         SetState(MatchState.Aiming);
     }

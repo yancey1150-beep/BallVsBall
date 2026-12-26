@@ -34,13 +34,34 @@ public class ArenaHudController : MonoBehaviour
     [SerializeField] private Color rewardWinColor = new Color(0.98f, 0.82f, 0.28f, 1f);
     [SerializeField] private Color rewardLossColor = new Color(0.76f, 0.80f, 0.88f, 1f);
 
+    public static bool HasFocusedHudIcon => activeInstance != null && activeInstance.focusedHudButton != null;
+
+    private static ArenaHudController activeInstance;
+    private static readonly Color FocusOutlineColor = new Color(0.98f, 0.80f, 0.08f, 1f);
+
     private int lastDisplayedSeconds = -1;
+    private GameObject aimingControlStrip;
+    private GameObject dpadHintStrip;
+    private SpecialAbilityHud specialAbilityHudRef;
+    private readonly List<Button> navigableHudButtons = new List<Button>(6);
+    private Button focusedHudButton;
+    private Outline focusedHudOutline;
+    private int matchEndFocusIndex;
 
     private void Awake()
     {
+        activeInstance = this;
         if (restartButtonText == null && restartButton != null)
         {
             restartButtonText = restartButton.GetComponentInChildren<Text>(true);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (activeInstance == this)
+        {
+            activeInstance = null;
         }
     }
 
@@ -105,7 +126,255 @@ public class ArenaHudController : MonoBehaviour
         EnsureSpecialAbilityHud();
         EnsureCornerHealthBarsHud();
         EnsureBallRoleIndicatorsHud();
+        AttachPs4ArenaIcons();
         OptimizeArenaScene();
+
+        GetHudContainer(out RectTransform canvasRoot, out _);
+        StartScreenOverlay.ShowIfFirstLaunch(canvasRoot);
+    }
+
+    private void Update()
+    {
+        if (arenaManager == null || StartScreenOverlay.IsActive)
+        {
+            return;
+        }
+
+        ArenaManager.MatchState state = arenaManager.CurrentState;
+        if (state == ArenaManager.MatchState.Aiming || state == ArenaManager.MatchState.Battling || state == ArenaManager.MatchState.RoundEnd)
+        {
+            HandleGameplayDPadNavigation();
+
+            if (cameraController != null)
+            {
+                if (Ps4InputHelper.WasL1Pressed())
+                {
+                    cameraController.SetTopDown();
+                }
+                else if (Ps4InputHelper.WasR1Pressed())
+                {
+                    cameraController.SetFollowBall();
+                }
+                else if (Ps4InputHelper.WasL2Pressed())
+                {
+                    cameraController.SetPanoramic();
+                }
+            }
+
+            if (Ps4InputHelper.WasTrianglePressed())
+            {
+                arenaManager.ToggleSpeed();
+            }
+        }
+        else if (state == ArenaManager.MatchState.MatchEnd)
+        {
+            HandleMatchEndGamepadInput();
+        }
+        else
+        {
+            SetFocusedHudButton(null);
+        }
+    }
+
+    private void HandleGameplayDPadNavigation()
+    {
+        RebuildGameplayHudList();
+        if (focusedHudButton != null && !navigableHudButtons.Contains(focusedHudButton))
+        {
+            SetFocusedHudButton(null);
+        }
+
+        Vector2Int dpad = Ps4InputHelper.GetDPadStep();
+        if (dpad != Vector2Int.zero && navigableHudButtons.Count > 0)
+        {
+            Button specialBtn = specialAbilityHudRef != null ? specialAbilityHudRef.AbilityButton : null;
+            if (dpad.y > 0 && specialBtn != null && navigableHudButtons.Contains(specialBtn))
+            {
+                SetFocusedHudButton(specialBtn);
+            }
+            else if (dpad.y < 0 && focusedHudButton == specialBtn)
+            {
+                SetFocusedHudButton(navigableHudButtons[0]);
+            }
+            else
+            {
+                int currentIdx = focusedHudButton != null ? navigableHudButtons.IndexOf(focusedHudButton) : -1;
+                int step = dpad.x != 0 ? dpad.x : (dpad.y < 0 ? 1 : -1);
+                int nextIdx = currentIdx < 0
+                    ? (step > 0 ? 0 : navigableHudButtons.Count - 1)
+                    : (currentIdx + step + navigableHudButtons.Count) % navigableHudButtons.Count;
+                SetFocusedHudButton(navigableHudButtons[nextIdx]);
+            }
+        }
+
+        if (focusedHudButton != null)
+        {
+            if (Ps4InputHelper.WasCirclePressed())
+            {
+                SetFocusedHudButton(null);
+            }
+            else if (Ps4InputHelper.WasCrossPressed())
+            {
+                if (focusedHudButton.interactable)
+                {
+                    focusedHudButton.onClick.Invoke();
+                }
+
+                Ps4InputHelper.ConsumeInputForCurrentFrame();
+            }
+        }
+    }
+
+    private void HandleMatchEndGamepadInput()
+    {
+        bool canReturn = returnToHubButton != null && returnToHubButton.gameObject.activeSelf;
+        Vector2Int step = Ps4InputHelper.GetMenuNavigationStep();
+        if (canReturn && (step.x != 0 || step.y != 0))
+        {
+            matchEndFocusIndex = matchEndFocusIndex == 0 ? 1 : 0;
+            SetFocusedHudButton(matchEndFocusIndex == 0 ? restartButton : returnToHubButton);
+        }
+
+        if (Ps4InputHelper.WasCrossPressed())
+        {
+            if (canReturn && matchEndFocusIndex == 1)
+            {
+                arenaManager.ReturnToHub();
+            }
+            else
+            {
+                arenaManager.RestartMatch();
+            }
+        }
+        else if (Ps4InputHelper.WasCirclePressed() && canReturn)
+        {
+            arenaManager.ReturnToHub();
+        }
+    }
+
+    private void RebuildGameplayHudList()
+    {
+        navigableHudButtons.Clear();
+        AddIfVisible(topDownButton);
+        AddIfVisible(followBallButton);
+        AddIfVisible(panoramicButton);
+        AddIfVisible(speedToggleButton);
+        if (specialAbilityHudRef == null)
+        {
+            specialAbilityHudRef = GetComponent<SpecialAbilityHud>() ?? FindAnyObjectByType<SpecialAbilityHud>(FindObjectsInactive.Include);
+        }
+
+        if (specialAbilityHudRef != null)
+        {
+            AddIfVisible(specialAbilityHudRef.AbilityButton);
+        }
+    }
+
+    private void AddIfVisible(Button button)
+    {
+        if (button != null && button.gameObject.activeInHierarchy)
+        {
+            navigableHudButtons.Add(button);
+        }
+    }
+
+    private void SetFocusedHudButton(Button next)
+    {
+        if (focusedHudButton == next)
+        {
+            return;
+        }
+
+        if (focusedHudButton != null)
+        {
+            focusedHudButton.transform.localScale = Vector3.one;
+        }
+
+        if (focusedHudOutline != null)
+        {
+            focusedHudOutline.enabled = false;
+            focusedHudOutline = null;
+        }
+
+        focusedHudButton = next;
+        if (focusedHudButton == null)
+        {
+            return;
+        }
+
+        Graphic target = focusedHudButton.targetGraphic ?? focusedHudButton.GetComponent<Graphic>();
+        if (target != null)
+        {
+            focusedHudOutline = target.GetComponent<Outline>() ?? target.gameObject.AddComponent<Outline>();
+            focusedHudOutline.effectColor = FocusOutlineColor;
+            focusedHudOutline.effectDistance = new Vector2(3.5f, -3.5f);
+            focusedHudOutline.enabled = true;
+        }
+
+        focusedHudButton.transform.localScale = Vector3.one * 1.05f;
+    }
+
+    private void AttachPs4ArenaIcons()
+    {
+        Ps4ButtonGlyphs.AttachBadgeToButton(topDownButton, Ps4ButtonType.L1, 20f, true, 6f);
+        Ps4ButtonGlyphs.AttachBadgeToButton(followBallButton, Ps4ButtonType.R1, 20f, true, 6f);
+        Ps4ButtonGlyphs.AttachBadgeToButton(panoramicButton, Ps4ButtonType.L2, 20f, true, 6f);
+        Ps4ButtonGlyphs.AttachBadgeToButton(speedToggleButton, Ps4ButtonType.Triangle, 22f, true, 8f);
+        Ps4ButtonGlyphs.AttachBadgeToButton(restartButton, Ps4ButtonType.Cross, 24f, true, 12f);
+        Ps4ButtonGlyphs.AttachBadgeToButton(returnToHubButton, Ps4ButtonType.Circle, 24f, true, 12f);
+
+        GetHudContainer(out RectTransform canvasRoot, out _);
+        if (canvasRoot == null)
+        {
+            return;
+        }
+
+        Transform selectPanel = canvasRoot.Find("BallSelectPanel");
+        int maxOrder = selectPanel != null ? selectPanel.GetSiblingIndex() : canvasRoot.childCount - 1;
+
+        if (aimingControlStrip == null)
+        {
+            // Place clearly right below the top StatusText so the arena floor & bottom HUD stay unobstructed
+            aimingControlStrip = Ps4ButtonGlyphs.CreateControlLegendStrip(
+                canvasRoot,
+                "ArenaAimPs4Controls",
+                new Vector2(0.5f, 1f),
+                new Vector2(0.5f, 1f),
+                new Vector2(0.5f, 1f),
+                new Vector2(0f, -206f),
+                new[]
+                {
+                    (Ps4ButtonType.LeftStick, "Aim"),
+                    (Ps4ButtonType.R2, "Launch"),
+                    (Ps4ButtonType.Cross, "Launch")
+                },
+                22f);
+            aimingControlStrip.transform.SetSiblingIndex(Mathf.Min(aimingControlStrip.transform.GetSiblingIndex(), maxOrder));
+            aimingControlStrip.SetActive(arenaManager != null && arenaManager.CurrentState == ArenaManager.MatchState.Aiming);
+        }
+
+        if (dpadHintStrip == null)
+        {
+            dpadHintStrip = Ps4ButtonGlyphs.CreateControlLegendStrip(
+                canvasRoot,
+                "ArenaDPadHintStrip",
+                new Vector2(0f, 0f),
+                new Vector2(0f, 0f),
+                new Vector2(0f, 0f),
+                new Vector2(24f, 28f),
+                new[]
+                {
+                    (Ps4ButtonType.DPad, "Navigate Icons"),
+                    (Ps4ButtonType.Cross, "Select")
+                },
+                20f);
+            dpadHintStrip.transform.SetSiblingIndex(Mathf.Min(dpadHintStrip.transform.GetSiblingIndex(), maxOrder));
+            bool showHint = arenaManager != null
+                && (arenaManager.CurrentState == ArenaManager.MatchState.Aiming
+                    || arenaManager.CurrentState == ArenaManager.MatchState.Battling
+                    || arenaManager.CurrentState == ArenaManager.MatchState.RoundEnd);
+            dpadHintStrip.SetActive(showHint);
+        }
     }
 
     private void OptimizeArenaScene()
@@ -180,12 +449,14 @@ public class ArenaHudController : MonoBehaviour
             ?? FindAnyObjectByType<SpecialAbilityHud>(FindObjectsInactive.Include);
         if (existing != null)
         {
+            specialAbilityHudRef = existing;
             return;
         }
 
         GetHudContainer(out RectTransform canvasRoot, out Sprite spriteTemplate);
         SpecialAbilityHud specialHud = gameObject.AddComponent<SpecialAbilityHud>();
         specialHud.Initialize(arenaManager, canvasRoot, spriteTemplate);
+        specialAbilityHudRef = specialHud;
     }
 
     private void EnsureCornerHealthBarsHud()
@@ -240,6 +511,29 @@ public class ArenaHudController : MonoBehaviour
         if (matchEndPanel != null)
         {
             matchEndPanel.SetActive(state == ArenaManager.MatchState.MatchEnd);
+        }
+
+        if (aimingControlStrip != null)
+        {
+            aimingControlStrip.SetActive(state == ArenaManager.MatchState.Aiming);
+        }
+
+        if (dpadHintStrip != null)
+        {
+            bool showHint = state == ArenaManager.MatchState.Aiming
+                || state == ArenaManager.MatchState.Battling
+                || state == ArenaManager.MatchState.RoundEnd;
+            dpadHintStrip.SetActive(showHint);
+        }
+
+        if (state == ArenaManager.MatchState.MatchEnd)
+        {
+            matchEndFocusIndex = 0;
+            SetFocusedHudButton(restartButton);
+        }
+        else
+        {
+            SetFocusedHudButton(null);
         }
     }
 

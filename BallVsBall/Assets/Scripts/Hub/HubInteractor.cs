@@ -23,7 +23,7 @@ public class HubInteractor : MonoBehaviour
             return;
         }
 
-        if (uiController.IsModalOpen)
+        if (uiController.IsModalOpen || StartScreenOverlay.IsActive)
         {
             if (currentTarget != null)
             {
@@ -46,7 +46,9 @@ public class HubInteractor : MonoBehaviour
         }
 
         Keyboard keyboard = Keyboard.current;
-        if (currentTarget != null && keyboard != null && keyboard.eKey.wasPressedThisFrame)
+        bool interactPressed = (keyboard != null && keyboard.eKey.wasPressedThisFrame)
+            || Ps4InputHelper.WasSquarePressed();
+        if (currentTarget != null && !Ps4InputHelper.IsInputConsumedThisFrame && interactPressed)
         {
             currentTarget.Interact(uiController, transform);
             forceRefresh = true;

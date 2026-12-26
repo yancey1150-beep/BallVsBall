@@ -28,7 +28,7 @@ public class DevCoinTree : MonoBehaviour, IHubInteractable
             crownBaseScale = crownRoot.localScale;
         }
 
-        cachedPromptText = $"[E] Touch Golden Tree (+{coinGrant:N0} Coins)";
+        cachedPromptText = $"[□ / E] Touch Golden Tree (+{coinGrant:N0} Coins)";
     }
 
     private void Update()
@@ -67,12 +67,12 @@ public class DevCoinTree : MonoBehaviour, IHubInteractable
         crownRoot = crown;
         crownBaseScale = crownRoot != null ? crownRoot.localScale : Vector3.one;
         runtimeMaterials = ownedMaterials;
-        cachedPromptText = $"[E] Touch Golden Tree (+{coinGrant:N0} Coins)";
+        cachedPromptText = $"[□ / E] Touch Golden Tree (+{coinGrant:N0} Coins)";
     }
 
     public string GetPromptText()
     {
-        cachedPromptText ??= $"[E] Touch Golden Tree (+{coinGrant:N0} Coins)";
+        cachedPromptText ??= $"[□ / E] Touch Golden Tree (+{coinGrant:N0} Coins)";
         return cachedPromptText;
     }
 

@@ -83,25 +83,69 @@ public class AimLauncher : MonoBehaviour
             return;
         }
 
+        if (StartScreenOverlay.IsActive)
+        {
+            UpdateLinePositions();
+            return;
+        }
+
+        // PS4 Left / Right Stick analog aiming
+        Vector2 stickAim = Ps4InputHelper.GetAimStickVector();
+        if (stickAim.sqrMagnitude > 0.001f)
+        {
+            UpdateAimFromStick(stickAim);
+        }
+
         Mouse mouse = Mouse.current;
-        if (mouse == null || aimCamera == null)
+        bool pointerOverUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+        if (mouse != null && aimCamera != null && !pointerOverUi)
         {
-            UpdateLinePositions();
-            return;
+            if (mouse.delta.ReadValue().sqrMagnitude > 0.25f || (!Ps4InputHelper.IsUsingGamepad && stickAim.sqrMagnitude <= 0.001f))
+            {
+                UpdateAimFromScreenPoint(mouse.position.ReadValue());
+            }
         }
 
-        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
-        {
-            UpdateLinePositions();
-            return;
-        }
-
-        UpdateAimFromScreenPoint(mouse.position.ReadValue());
         UpdateLinePositions();
 
-        if (Time.frameCount > ignoreClickUntilFrame && mouse.leftButton.wasPressedThisFrame)
+        bool launchByMouse = mouse != null && !pointerOverUi && mouse.leftButton.wasPressedThisFrame;
+        bool launchByGamepad = Ps4InputHelper.WasR2Pressed()
+            || (!ArenaHudController.HasFocusedHudIcon && Ps4InputHelper.WasCrossPressed());
+        if (Time.frameCount > ignoreClickUntilFrame && !Ps4InputHelper.IsInputConsumedThisFrame && (launchByMouse || launchByGamepad))
         {
             LaunchTarget();
+        }
+    }
+
+    private void UpdateAimFromStick(Vector2 stickInput)
+    {
+        Vector3 forward = aimCamera != null ? aimCamera.transform.forward : Vector3.forward;
+        Vector3 right = aimCamera != null ? aimCamera.transform.right : Vector3.right;
+        forward.y = 0f;
+        right.y = 0f;
+        if (forward.sqrMagnitude < 0.0001f)
+        {
+            forward = Vector3.forward;
+        }
+        else
+        {
+            forward.Normalize();
+        }
+
+        if (right.sqrMagnitude < 0.0001f)
+        {
+            right = Vector3.right;
+        }
+        else
+        {
+            right.Normalize();
+        }
+
+        Vector3 aimDir = forward * stickInput.y + right * stickInput.x;
+        if (aimDir.sqrMagnitude > 0.0001f)
+        {
+            currentDirection = aimDir.normalized;
+            currentLength = Mathf.Lerp(minLineLength, maxLineLength, Mathf.Clamp01(stickInput.magnitude));
         }
     }
 

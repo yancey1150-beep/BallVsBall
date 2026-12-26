@@ -65,6 +65,15 @@ public class HubUiController : MonoBehaviour
     private Text toastText;
     private float toastTimer;
     private string lastPromptText;
+    private int selectedShopIndex;
+    private Outline[] shopCardOutlines;
+    private RectTransform[] shopBuyBadges;
+    private GameObject hubControlStrip;
+    private int dialogueFocusIndex;
+    private bool resetButtonFocused;
+    private Outline dialoguePrimaryOutline;
+    private Outline dialogueCloseOutline;
+    private Outline resetButtonOutline;
 
     private void Awake()
     {
@@ -111,10 +120,18 @@ public class HubUiController : MonoBehaviour
         EnsureDevCoinTree();
         EnsureResetProgressButton();
         EnsureToastBanner();
+        AttachPs4HubIcons();
         HubSceneOptimizer.Apply(gameObject.scene, GetComponent<Canvas>());
         CloseAllModals();
         SetInteractPrompt(null);
         RefreshAll();
+
+        RectTransform canvasRoot = GetComponent<RectTransform>();
+        StartScreenOverlay overlay = StartScreenOverlay.ShowIfFirstLaunch(canvasRoot, () => SetInputLocked(IsModalOpen));
+        if (overlay != null)
+        {
+            SetInputLocked(true);
+        }
     }
 
     private void OnDestroy()
@@ -136,10 +153,72 @@ public class HubUiController : MonoBehaviour
             }
         }
 
+        if (StartScreenOverlay.IsActive)
+        {
+            return;
+        }
+
         Keyboard keyboard = Keyboard.current;
-        if (IsModalOpen && keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+        if (IsModalOpen && ((keyboard != null && keyboard.escapeKey.wasPressedThisFrame) || Ps4InputHelper.WasCirclePressed()))
         {
             CloseAllModals();
+            return;
+        }
+
+        if (dialogueRoot != null && dialogueRoot.activeSelf)
+        {
+            Vector2Int dStep = Ps4InputHelper.GetMenuNavigationStep();
+            if (dStep.x != 0 || dStep.y != 0)
+            {
+                dialogueFocusIndex = dialogueFocusIndex == 0 ? 1 : 0;
+                UpdateDialogueFocusVisuals();
+            }
+
+            if (Ps4InputHelper.WasCrossPressed())
+            {
+                if (dialogueFocusIndex == 0)
+                {
+                    HandleDialoguePrimaryClicked();
+                }
+                else
+                {
+                    CloseAllModals();
+                }
+            }
+
+            return;
+        }
+
+        if (shopRoot != null && shopRoot.activeSelf)
+        {
+            HandleShopGamepadInput();
+            return;
+        }
+
+        Vector2Int hubDpad = Ps4InputHelper.GetDPadStep();
+        if (hubDpad != Vector2Int.zero && resetProgressButton != null && resetProgressButton.gameObject.activeInHierarchy)
+        {
+            SetResetButtonFocused(!resetButtonFocused);
+        }
+
+        if (resetButtonFocused)
+        {
+            if (Ps4InputHelper.WasCirclePressed())
+            {
+                SetResetButtonFocused(false);
+            }
+            else if (Ps4InputHelper.WasCrossPressed())
+            {
+                SetResetButtonFocused(false);
+                HandleResetProgressClicked();
+                Ps4InputHelper.ConsumeInputForCurrentFrame();
+                return;
+            }
+        }
+
+        if (Ps4InputHelper.WasSharePressed())
+        {
+            HandleResetProgressClicked();
         }
     }
 
@@ -241,6 +320,7 @@ public class HubUiController : MonoBehaviour
 
         SetInteractPrompt(null);
         SetInputLocked(true);
+        selectedShopIndex = Mathf.Clamp(selectedShopIndex, 0, shopSlots != null && shopSlots.Length > 0 ? shopSlots.Length - 1 : 0);
         RefreshShop();
     }
 
@@ -258,6 +338,7 @@ public class HubUiController : MonoBehaviour
             shopRoot.SetActive(false);
         }
 
+        SetResetButtonFocused(false);
         SetInputLocked(false);
     }
 
@@ -306,6 +387,9 @@ public class HubUiController : MonoBehaviour
             dialogueRoot.SetActive(true);
         }
 
+        dialogueFocusIndex = 0;
+        UpdateDialogueFocusVisuals();
+        SetResetButtonFocused(false);
         SetInteractPrompt(null);
         SetInputLocked(true);
     }
@@ -614,6 +698,204 @@ public class HubUiController : MonoBehaviour
             if (slot.actionButtonText != null)
             {
                 slot.actionButtonText.text = owned ? "OWNED" : $"BUY - {entry.Price} COINS";
+            }
+        }
+
+        UpdateShopSelectionVisuals();
+    }
+
+    private void HandleShopGamepadInput()
+    {
+        if (shopSlots == null || shopSlots.Length == 0)
+        {
+            return;
+        }
+
+        Vector2Int step = Ps4InputHelper.GetMenuNavigationStep();
+        if (step != Vector2Int.zero)
+        {
+            const int columns = 2;
+            int count = Mathf.Min(shopSlots.Length, BallCatalog.All.Length);
+            int next = selectedShopIndex;
+            if (step.x != 0)
+            {
+                next = (next + step.x + count) % count;
+            }
+            else if (step.y != 0)
+            {
+                next = (next - step.y * columns + count) % count;
+            }
+
+            if (next != selectedShopIndex)
+            {
+                selectedShopIndex = next;
+                UpdateShopSelectionVisuals();
+            }
+        }
+
+        if (Ps4InputHelper.WasCrossPressed())
+        {
+            HandleBuyBallClicked(selectedShopIndex);
+        }
+    }
+
+    private void AttachPs4HubIcons()
+    {
+        Ps4ButtonGlyphs.AttachBadgeToButton(dialoguePrimaryButton, Ps4ButtonType.Cross, 24f, true, 10f);
+        Ps4ButtonGlyphs.AttachBadgeToButton(dialogueCloseButton, Ps4ButtonType.Circle, 24f, true, 10f);
+        Ps4ButtonGlyphs.AttachBadgeToButton(shopCloseButton, Ps4ButtonType.Circle, 24f, true, 10f);
+        Ps4ButtonGlyphs.AttachBadgeToButton(resetProgressButton, Ps4ButtonType.Share, 20f, true, 8f);
+
+        dialoguePrimaryOutline = CreateFocusOutline(dialoguePrimaryButton);
+        dialogueCloseOutline = CreateFocusOutline(dialogueCloseButton);
+        resetButtonOutline = CreateFocusOutline(resetProgressButton);
+
+        if (promptRoot != null)
+        {
+            RectTransform promptRect = promptRoot.GetComponent<RectTransform>();
+            if (promptRect != null)
+            {
+                promptRect.anchoredPosition = new Vector2(0f, 152f);
+                promptRect.sizeDelta = new Vector2(Mathf.Max(promptRect.sizeDelta.x, 540f), Mathf.Max(promptRect.sizeDelta.y, 58f));
+            }
+
+            if (promptRoot.transform.Find("Ps4PromptBadge") == null)
+            {
+                RectTransform badge = Ps4ButtonGlyphs.CreateBadge(promptRoot.transform, Ps4ButtonType.Square, 28f, "Ps4PromptBadge");
+                badge.anchorMin = new Vector2(0f, 0.5f);
+                badge.anchorMax = new Vector2(0f, 0.5f);
+                badge.pivot = new Vector2(0f, 0.5f);
+                badge.anchoredPosition = new Vector2(16f, 0f);
+                if (promptText != null)
+                {
+                    promptText.rectTransform.offsetMin = new Vector2(Mathf.Max(promptText.rectTransform.offsetMin.x, 54f), promptText.rectTransform.offsetMin.y);
+                }
+            }
+        }
+
+        if (shopSlots != null && shopSlots.Length > 0)
+        {
+            shopCardOutlines = new Outline[shopSlots.Length];
+            shopBuyBadges = new RectTransform[shopSlots.Length];
+            for (int i = 0; i < shopSlots.Length; i++)
+            {
+                ShopSlotRefs slot = shopSlots[i];
+                if (slot == null)
+                {
+                    continue;
+                }
+
+                if (slot.cardBackground != null)
+                {
+                    Outline outline = slot.cardBackground.GetComponent<Outline>() ?? slot.cardBackground.gameObject.AddComponent<Outline>();
+                    outline.effectColor = new Color(0.98f, 0.80f, 0.08f, 1f);
+                    outline.effectDistance = new Vector2(3.5f, -3.5f);
+                    outline.enabled = false;
+                    shopCardOutlines[i] = outline;
+                }
+
+                if (slot.actionButton != null)
+                {
+                    RectTransform badge = Ps4ButtonGlyphs.AttachBadgeToButton(slot.actionButton, Ps4ButtonType.Cross, 20f, true, 6f);
+                    if (badge != null)
+                    {
+                        badge.gameObject.SetActive(false);
+                        shopBuyBadges[i] = badge;
+                    }
+                }
+            }
+        }
+
+        RectTransform canvasRoot = GetComponent<RectTransform>();
+        if (canvasRoot != null && hubControlStrip == null)
+        {
+            hubControlStrip = Ps4ButtonGlyphs.CreateControlLegendStrip(
+                canvasRoot,
+                "HubPs4ControlsLegend",
+                new Vector2(0f, 0f),
+                new Vector2(0f, 0f),
+                new Vector2(0f, 0f),
+                new Vector2(32f, 92f),
+                new[]
+                {
+                    (Ps4ButtonType.LeftStick, "Move"),
+                    (Ps4ButtonType.RightStick, "Camera"),
+                    (Ps4ButtonType.Cross, "Jump"),
+                    (Ps4ButtonType.Square, "Interact"),
+                    (Ps4ButtonType.DPad, "UI Focus"),
+                    (Ps4ButtonType.L2, "Zoom-"),
+                    (Ps4ButtonType.R2, "Zoom+")
+                },
+                20f);
+            PlaceBehindModals(hubControlStrip.transform, canvasRoot);
+        }
+    }
+
+    private static Outline CreateFocusOutline(Button button)
+    {
+        if (button == null)
+        {
+            return null;
+        }
+
+        Graphic target = button.targetGraphic ?? button.GetComponent<Graphic>();
+        if (target == null)
+        {
+            return null;
+        }
+
+        Outline outline = target.GetComponent<Outline>() ?? target.gameObject.AddComponent<Outline>();
+        outline.effectColor = new Color(0.98f, 0.80f, 0.08f, 1f);
+        outline.effectDistance = new Vector2(3.5f, -3.5f);
+        outline.enabled = false;
+        return outline;
+    }
+
+    private void UpdateDialogueFocusVisuals()
+    {
+        if (dialoguePrimaryOutline != null)
+        {
+            dialoguePrimaryOutline.enabled = dialogueFocusIndex == 0;
+        }
+
+        if (dialogueCloseOutline != null)
+        {
+            dialogueCloseOutline.enabled = dialogueFocusIndex == 1;
+        }
+    }
+
+    private void SetResetButtonFocused(bool focused)
+    {
+        resetButtonFocused = focused;
+        if (resetButtonOutline != null)
+        {
+            resetButtonOutline.enabled = focused;
+        }
+
+        if (resetProgressButton != null)
+        {
+            resetProgressButton.transform.localScale = focused ? Vector3.one * 1.05f : Vector3.one;
+        }
+    }
+
+    private void UpdateShopSelectionVisuals()
+    {
+        if (shopCardOutlines == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < shopCardOutlines.Length; i++)
+        {
+            bool isSelected = i == selectedShopIndex;
+            if (shopCardOutlines[i] != null)
+            {
+                shopCardOutlines[i].enabled = isSelected;
+            }
+
+            if (shopBuyBadges != null && i < shopBuyBadges.Length && shopBuyBadges[i] != null)
+            {
+                shopBuyBadges[i].gameObject.SetActive(isSelected);
             }
         }
     }

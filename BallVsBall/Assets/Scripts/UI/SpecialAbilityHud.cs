@@ -26,6 +26,8 @@ public class SpecialAbilityHud : MonoBehaviour
     [SerializeField] private Text titleText;
     [SerializeField] private Text subtitleText;
 
+    public Button AbilityButton => abilityButton;
+
     private static readonly Color UnavailableBg = new Color(0.14f, 0.17f, 0.23f, 0.88f);
     private static readonly Color ReadyTextColor = Color.white;
     private static readonly Color ReadySubtitleColor = new Color(1f, 0.94f, 0.62f, 1f);
@@ -67,10 +69,15 @@ public class SpecialAbilityHud : MonoBehaviour
             return;
         }
 
+        if (StartScreenOverlay.IsActive)
+        {
+            return;
+        }
+
         Keyboard keyboard = Keyboard.current;
-        if (arenaManager.CurrentState == ArenaManager.MatchState.Battling
-            && keyboard != null
-            && keyboard.spaceKey.wasPressedThisFrame)
+        bool triggerPressed = (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
+            || Ps4InputHelper.WasSquarePressed();
+        if (arenaManager.CurrentState == ArenaManager.MatchState.Battling && triggerPressed)
         {
             TriggerAbility();
         }
@@ -260,7 +267,7 @@ public class SpecialAbilityHud : MonoBehaviour
         switch (mode)
         {
             case SubtitleMode.Aiming:
-                subtitleText.text = $"[SPACE]  CD {playerBall.SpecialCooldown:0.#}s  |  LAUNCH FIRST";
+                subtitleText.text = $"[□ / SPACE]  CD {playerBall.SpecialCooldown:0.#}s  |  LAUNCH FIRST";
                 break;
             case SubtitleMode.RoundEnd:
                 subtitleText.text = "ROUND COMPLETE";
@@ -272,7 +279,7 @@ public class SpecialAbilityHud : MonoBehaviour
                 subtitleText.text = displayNote;
                 break;
             default:
-                subtitleText.text = $"[SPACE] OR CLICK  |  READY ({playerBall.SpecialCooldown:0.#}s CD)";
+                subtitleText.text = $"[□ / SPACE]  |  READY ({playerBall.SpecialCooldown:0.#}s CD)";
                 break;
         }
     }
@@ -345,8 +352,14 @@ public class SpecialAbilityHud : MonoBehaviour
         accentBarImage.sprite = spriteTemplate;
         accentBarImage.raycastTarget = false;
 
-        titleText = CreateLabel("Title", rect, font, 22, FontStyle.Bold, new Vector2(0f, -10f), new Vector2(-24f, 30f));
-        subtitleText = CreateLabel("Subtitle", rect, font, 14, FontStyle.Bold, new Vector2(0f, -42f), new Vector2(-24f, 22f));
+        titleText = CreateLabel("Title", rect, font, 22, FontStyle.Bold, new Vector2(18f, -10f), new Vector2(-68f, 30f));
+        subtitleText = CreateLabel("Subtitle", rect, font, 14, FontStyle.Bold, new Vector2(18f, -42f), new Vector2(-68f, 22f));
+
+        RectTransform ps4SquareBadge = Ps4ButtonGlyphs.CreateBadge(rect, Ps4ButtonType.Square, 36f, "Ps4SpecialBadge");
+        ps4SquareBadge.anchorMin = new Vector2(0f, 0.5f);
+        ps4SquareBadge.anchorMax = new Vector2(0f, 0.5f);
+        ps4SquareBadge.pivot = new Vector2(0f, 0.5f);
+        ps4SquareBadge.anchoredPosition = new Vector2(14f, -2f);
 
         rootObject = buttonObj;
         rootObject.SetActive(false);

@@ -55,31 +55,46 @@ public class HubPlayerController : MonoBehaviour
     {
         Vector2 input = Vector2.zero;
         bool jumpPressed = false;
+        bool canControl = !MovementLocked && !StartScreenOverlay.IsActive && !Ps4InputHelper.IsInputConsumedThisFrame;
 
-        Keyboard keyboard = Keyboard.current;
-        if (!MovementLocked && keyboard != null)
+        if (canControl)
         {
-            if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed)
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null)
             {
-                input.y += 1f;
+                if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed)
+                {
+                    input.y += 1f;
+                }
+
+                if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed)
+                {
+                    input.y -= 1f;
+                }
+
+                if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed)
+                {
+                    input.x += 1f;
+                }
+
+                if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed)
+                {
+                    input.x -= 1f;
+                }
+
+                jumpPressed = keyboard.spaceKey.wasPressedThisFrame;
             }
 
-            if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed)
+            Vector2 padMove = Ps4InputHelper.GetMoveVector();
+            if (padMove.sqrMagnitude > input.sqrMagnitude)
             {
-                input.y -= 1f;
+                input = padMove;
             }
 
-            if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed)
+            if (Ps4InputHelper.WasCrossPressed())
             {
-                input.x += 1f;
+                jumpPressed = true;
             }
-
-            if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed)
-            {
-                input.x -= 1f;
-            }
-
-            jumpPressed = keyboard.spaceKey.wasPressedThisFrame;
         }
 
         if (input.sqrMagnitude > 1f)

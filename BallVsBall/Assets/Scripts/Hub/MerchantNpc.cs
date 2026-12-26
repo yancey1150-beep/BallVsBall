@@ -14,7 +14,7 @@ public class MerchantNpc : MonoBehaviour, IHubInteractable
 
     public string GetPromptText()
     {
-        return "[E] Talk to Merchant (Player Shop)";
+        return "[□ / E] Talk to Merchant (Player Shop)";
     }
 
     public Vector3 GetInteractionPoint()

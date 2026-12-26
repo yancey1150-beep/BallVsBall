@@ -104,10 +104,133 @@ public class BallSelectionHud : MonoBehaviour
 
     private void Start()
     {
+        AttachPs4SelectionUi();
+
         if (arenaManager != null)
         {
             HandleStateChanged(arenaManager.CurrentState);
             HandleSelectionChanged(arenaManager.SelectedPlayerIndex, arenaManager.SelectedEnemyIndex);
+        }
+    }
+
+    private void Update()
+    {
+        if (arenaManager == null || panelRoot == null || !panelRoot.activeSelf || StartScreenOverlay.IsActive)
+        {
+            return;
+        }
+
+        HandleGamepadSelection();
+    }
+
+    private void HandleGamepadSelection()
+    {
+        if (playerBallButtons == null || playerBallButtons.Length == 0)
+        {
+            return;
+        }
+
+        int playerStep = 0;
+        Vector2Int nav = Ps4InputHelper.GetMenuNavigationStep();
+        if (nav.x != 0)
+        {
+            playerStep = nav.x;
+        }
+        else if (nav.y != 0)
+        {
+            playerStep = -nav.y * 2;
+        }
+        else if (Ps4InputHelper.WasL1Pressed())
+        {
+            playerStep = -1;
+        }
+        else if (Ps4InputHelper.WasR1Pressed())
+        {
+            playerStep = 1;
+        }
+
+        if (playerStep != 0)
+        {
+            SelectNextUnlockedPlayerBall(playerStep);
+        }
+
+        if (!arenaManager.IsChallengeMode && enemyBallButtons != null && enemyBallButtons.Length > 0)
+        {
+            int enemyStep = 0;
+            if (Ps4InputHelper.WasL2Pressed())
+            {
+                enemyStep = -1;
+            }
+            else if (Ps4InputHelper.WasR2Pressed())
+            {
+                enemyStep = 1;
+            }
+
+            if (enemyStep != 0)
+            {
+                int count = enemyBallButtons.Length;
+                int nextEnemy = (arenaManager.SelectedEnemyIndex + enemyStep + count) % count;
+                arenaManager.SelectEnemyBall(nextEnemy);
+            }
+        }
+
+        if (Ps4InputHelper.WasCrossPressed() || Ps4InputHelper.WasOptionsPressed())
+        {
+            arenaManager.ConfirmBallSelection();
+        }
+        else if (Ps4InputHelper.WasCirclePressed())
+        {
+            arenaManager.ReturnToHub();
+        }
+    }
+
+    private void SelectNextUnlockedPlayerBall(int step)
+    {
+        int count = playerBallButtons.Length;
+        int current = arenaManager.SelectedPlayerIndex;
+        int dir = step >= 0 ? 1 : -1;
+        int magnitude = Mathf.Abs(step);
+        int candidate = current;
+        for (int tries = 0; tries < count; tries++)
+        {
+            int offset = tries == 0 ? dir * magnitude : dir;
+            candidate = (candidate + offset + count * 4) % count;
+            if (arenaManager.IsBallUnlockedForPlayer(candidate))
+            {
+                arenaManager.SelectPlayerBall(candidate);
+                return;
+            }
+        }
+    }
+
+    private void AttachPs4SelectionUi()
+    {
+        Ps4ButtonGlyphs.AttachBadgeToButton(startRoundButton, Ps4ButtonType.Cross, 24f, true, 12f);
+
+        if (panelRoot == null)
+        {
+            return;
+        }
+
+        Transform stripParent = panelRoot.transform;
+        if (stripParent.Find("Ps4SelectControlsStrip") == null)
+        {
+            Ps4ButtonGlyphs.CreateControlLegendStrip(
+                stripParent,
+                "Ps4SelectControlsStrip",
+                new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f),
+                new Vector2(0f, 18f),
+                new[]
+                {
+                    (Ps4ButtonType.DPad, "Navigate Balls"),
+                    (Ps4ButtonType.L1, "Prev"),
+                    (Ps4ButtonType.R1, "Next"),
+                    (Ps4ButtonType.Cross, "Start Round"),
+                    (Ps4ButtonType.Circle, "Hub")
+                },
+                20f);
         }
     }
 

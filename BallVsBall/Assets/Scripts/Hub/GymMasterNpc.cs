@@ -105,12 +105,12 @@ public class GymMasterNpc : MonoBehaviour, IHubInteractable
     {
         if (challenge == null)
         {
-            cachedPromptText = "[E] Challenge Gym Master";
+            cachedPromptText = "[□ / E] Challenge Gym Master";
             return;
         }
 
         cachedPromptText = cleared
-            ? $"[E] Rematch {challenge.DisplayName}"
-            : $"[E] Challenge {challenge.DisplayName}";
+            ? $"[□ / E] Rematch {challenge.DisplayName}"
+            : $"[□ / E] Challenge {challenge.DisplayName}";
     }
 }
